@@ -2294,7 +2294,205 @@ async function efetuarCadastro() {
             modalPainel.style.display = "none";
             modalPainel.classList.add("hidden");
         }
-        
+
+		// =========================================================================
+		// 🔄 CONTROLE DO MODAL DE REABERTURA DE DOCUMENTO FINALIZADO (ATÉ 30 DIAS)
+		// =========================================================================
+		let _listaRomaneiosReabrirCache = [];
+		
+		function adm_iniciarFluxoReabrirRomaneio() {
+		  const operadorAtual = (document.getElementById('operadorLogadoDisplay')?.value || '').trim();
+		  if (!operadorAtual) {
+		    alert("Operador não identificado na sessão.");
+		    return;
+		  }
+		
+		  const modal = document.getElementById('reabrir_modalPainel');
+		  const select = document.getElementById('reabrir_select_romaneio');
+		  const inputBusca = document.getElementById('reabrir_input_busca');
+		  const infoDiv = document.getElementById('reabrir_contador_info');
+		  const btnConfirmar = document.getElementById('reabrir_btnConfirmar');
+		
+		  if (inputBusca) inputBusca.value = '';
+		  if (select) {
+		    select.innerHTML = '<option value="">⏳ Buscando romaneios na Master (até 30 dias)...</option>';
+		    select.disabled = true;
+		  }
+		  if (infoDiv) infoDiv.innerText = '';
+		  if (btnConfirmar) {
+		    btnConfirmar.disabled = true;
+		    btnConfirmar.style.opacity = '0.6';
+		  }
+		
+		  if (modal) {
+		    modal.classList.remove('hidden');
+		    modal.style.display = 'flex';
+		  }
+		
+		  fetch(WEB_APP_URL, {
+		    method: 'POST',
+		    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+		    body: JSON.stringify({
+		      action: 'listarRomaneiosParaReabrir',
+		      operador: operadorAtual
+		    })
+		  })
+		  .then(r => r.json())
+		  .then(res => {
+		    if (select) select.disabled = false;
+		
+		    if (res && res.status === 'OK' && Array.isArray(res.romaneios)) {
+		      _listaRomaneiosReabrirCache = res.romaneios;
+		      reabrir_popularCombo(_listaRomaneiosReabrirCache);
+		    } else {
+		      _listaRomaneiosReabrirCache = [];
+		      if (select) select.innerHTML = '<option value="">Nenhum romaneio encontrado</option>';
+		      if (infoDiv) infoDiv.innerText = res?.mensagem || 'Falha ao carregar lista da Master.';
+		    }
+		  })
+		  .catch(err => {
+		    console.error("Erro ao listar romaneios para reabrir:", err);
+		    if (select) {
+		      select.disabled = false;
+		      select.innerHTML = '<option value="">Erro de comunicação com o servidor</option>';
+		    }
+		  });
+		}
+		
+		function reabrir_popularCombo(lista) {
+		  const select = document.getElementById('reabrir_select_romaneio');
+		  const infoDiv = document.getElementById('reabrir_contador_info');
+		  const btnConfirmar = document.getElementById('reabrir_btnConfirmar');
+		
+		  if (!select) return;
+		  select.innerHTML = '';
+		
+		  if (!lista || lista.length === 0) {
+		    select.innerHTML = '<option value="">Nenhum romaneio finalizado elegível nos últimos 30 dias</option>';
+		    if (infoDiv) infoDiv.innerText = '0 romaneios encontrados para este operador.';
+		    if (btnConfirmar) {
+		      btnConfirmar.disabled = true;
+		      btnConfirmar.style.opacity = '0.6';
+		    }
+		    return;
+		  }
+		
+		  const optDefault = document.createElement('option');
+		  optDefault.value = '';
+		  optDefault.textContent = `-- Selecione um romaneio (${lista.length} disponíveis) --`;
+		  select.appendChild(optDefault);
+		
+		  lista.forEach(item => {
+		    const opt = document.createElement('option');
+		    opt.value = item.romaneio;
+		    opt.textContent = `${item.romaneio} | ${item.transp || 'N/D'} | Import: ${item.dtImport || 'N/D'}`;
+		    select.appendChild(opt);
+		  });
+		
+		  if (infoDiv) infoDiv.innerText = `${lista.length} romaneio(s) elegível(is) localizado(s).`;
+		  if (btnConfirmar) {
+		    btnConfirmar.disabled = false;
+		    btnConfirmar.style.opacity = '1';
+		  }
+		}
+		
+		function reabrir_filtrarCombo() {
+		  const termo = (document.getElementById('reabrir_input_busca')?.value || '').trim().toUpperCase();
+		  if (!termo) {
+		    reabrir_popularCombo(_listaRomaneiosReabrirCache);
+		    return;
+		  }
+		  const filtrados = _listaRomaneiosReabrirCache.filter(item =>
+		    item.romaneio.toUpperCase().includes(termo) ||
+		    (item.transp || '').toUpperCase().includes(termo)
+		  );
+		  reabrir_popularCombo(filtrados);
+		
+		  // Se sobrar exatamente 1 resultado na busca, já pré-seleciona automaticamente
+		  const select = document.getElementById('reabrir_select_romaneio');
+		  if (filtrados.length === 1 && select && select.options.length > 1) {
+		    select.selectedIndex = 1;
+		  }
+		}
+		
+		function reabrir_fecharModal() {
+		  const modal = document.getElementById('reabrir_modalPainel');
+		  if (modal) {
+		    modal.classList.add('hidden');
+		    modal.style.display = 'none';
+		  }
+		}
+		
+		function reabrir_executarReabertura() {
+		  const select = document.getElementById('reabrir_select_romaneio');
+		  const romaneioSelecionado = (select?.value || '').trim();
+		
+		  if (!romaneioSelecionado) {
+		    alert("Selecione um romaneio válido na lista antes de continuar.");
+		    return;
+		  }
+		
+		  const usuarioLogado = (document.getElementById('userLogadoDisplay')?.value || 'Sistema').trim();
+		  const operadorLogado = (document.getElementById('operadorLogadoDisplay')?.value || '').trim();
+		
+		  const confirmar = confirm(
+		    `Confirma a REABERTURA do romaneio ${romaneioSelecionado}?\n\n` +
+		    `• Os dados de conferência e assinatura serão limpos.\n` +
+		    `• Os itens originais serão restaurados para nova conferência.`
+		  );
+		  if (!confirmar) return;
+		
+		  const btnConfirmar = document.getElementById('reabrir_btnConfirmar');
+		  const htmlOriginalBtn = btnConfirmar ? btnConfirmar.innerHTML : '🔄 Reabrir Romaneio';
+		
+		  if (btnConfirmar) {
+		    btnConfirmar.disabled = true;
+		    btnConfirmar.style.opacity = '0.75';
+		    btnConfirmar.innerHTML = '<div class="spinner"></div> Reabrindo Romaneio...';
+		  }
+		
+		  fetch(WEB_APP_URL, {
+		    method: 'POST',
+		    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+		    body: JSON.stringify({
+		      action: 'executarReaberturaRomaneio',
+		      romaneio: romaneioSelecionado,
+		      usuario: usuarioLogado,
+		      operador: operadorLogado
+		    })
+		  })
+		  .then(r => r.json())
+		  .then(res => {
+		    if (btnConfirmar) {
+		      btnConfirmar.disabled = false;
+		      btnConfirmar.style.opacity = '1';
+		      btnConfirmar.innerHTML = htmlOriginalBtn;
+		    }
+		
+		    if (res && res.status === 'OK') {
+		      if (typeof dispararLogOL === 'function') {
+		        dispararLogOL('REABERTURA_ROMANEIO', `Romaneio ${romaneioSelecionado} reaberto por ${usuarioLogado}.`);
+		      }
+		      alert(res.mensagem || `Romaneio ${romaneioSelecionado} reaberto com sucesso!`);
+		      reabrir_fecharModal();
+		      if (typeof adm_fecharModalPainel === 'function') adm_fecharModalPainel();
+		    } else {
+		      alert("Erro ao reabrir romaneio: " + (res?.mensagem || "Falha desconhecida no servidor."));
+		    }
+		  })
+		  .catch(err => {
+		    console.error("Erro na reabertura:", err);
+		    if (btnConfirmar) {
+		      btnConfirmar.disabled = false;
+		      btnConfirmar.style.opacity = '1';
+		      btnConfirmar.innerHTML = htmlOriginalBtn;
+		    }
+		    alert("Erro de comunicação com o servidor ao tentar reabrir o romaneio.");
+		  });
+		}
+
+
+		
         // --- FLOW 3: BUSCA COMPLETA E MONTAGEM DO PAINEL MULTI-SELECT ---
         // --- FLOW 3: BUSCA COMPLETA E MONTAGEM DO PAINEL MULTI-SELECT ---
         function adm_buscarDadosRomaneio() {
@@ -4440,9 +4638,59 @@ function pararPollingProgressoServidor() {
 		 <button type="button" id="adm_btnProcessar" onclick="adm_gatilhoProcessarAlteracoes()" style="background: #2b9348; padding: 10px 18px; margin-top: 0; font-size: 14px; width: auto;">Processar Alterações</button>
 		 </div>
 		 </div>
-		 </div>
+</div>
+
+		 <!-- ========================================================================= -->
+		 <!-- 4. NOVO MODAL: REABERTURA DE DOCUMENTO FINALIZADO (ATÉ 30 DIAS)           -->
+		 <!-- ========================================================================= -->
+		 <div id="reabrir_modalPainel" class="modal-overlay hidden" style="display:none; z-index: 10050;">
+		   <div class="modal-content modal-content-admin" style="max-height: 90vh; overflow-y: auto; border-top: 5px solid #8A05BE;">
+		     
+		     <!-- Cabeçalho Nu-Style -->
+		     <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #8A05BE; padding-bottom: 8px; margin-bottom: 14px;">
+		       <h3 style="color: #8A05BE; margin: 0; font-size: 17px; font-weight: bold;">
+		         🔄 REABERTURA DE DOCUMENTO FINALIZADO
+		       </h3>
+		       <button type="button" onclick="reabrir_fecharModal()" style="background: transparent; border: none; color: #8A05BE; font-size: 20px; font-weight: bold; cursor: pointer; padding: 0 4px; width: auto; margin: 0;">
+		         &times;
+		       </button>
+		     </div>
 		
-			<!-- ========================================================================= -->
+		     <!-- Campo de Pesquisa Manual para Filtrar o Combobox -->
+		     <div class="input-group" style="margin-bottom: 12px;">
+		       <label style="font-weight: bold; color: #333;">Pesquisar Romaneio:</label>
+		       <input type="text" id="reabrir_input_busca" placeholder="🔍 Digite o número do romaneio para filtrar..." oninput="reabrir_filtrarCombo()" style="width: 100%; padding: 10px; margin-top: 5px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box;">
+		     </div>
+		
+		     <!-- Combobox Selecione o Romaneio (Até 30 dias de Import) -->
+		     <div class="input-group" style="margin-bottom: 16px;">
+		       <label style="font-weight: bold; color: #333;">Selecione o romaneio (Até 30 dias de Import):</label>
+		       <select id="reabrir_select_romaneio" style="width: 100%; padding: 10px; margin-top: 5px; border: 1px solid #8A05BE; border-radius: 6px; box-sizing: border-box; height: 42px; font-weight: bold; color: #222; background-color: #fff;">
+		         <option value="">Carregando romaneios elegíveis (30 dias)...</option>
+		       </select>
+		       <div id="reabrir_contador_info" style="font-size: 12px; color: #666; margin-top: 5px; font-style: italic;"></div>
+		     </div>
+		
+		     <!-- Caixa de Alerta Operacional -->
+		     <div style="background-color: #f8f0fc; border-left: 4px solid #8A05BE; padding: 10px 12px; border-radius: 4px; margin-bottom: 18px; font-size: 12px; color: #4a156b; line-height: 1.4;">
+		       <strong>Atenção:</strong> A reabertura limpará os dados de conferência e assinatura, restaurando os itens originais a partir do histórico para nova bipagem.
+		     </div>
+		
+		     <!-- Rodapé de Ações -->
+		     <div style="display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid #eee; padding-top: 15px;">
+		       <button type="button" onclick="reabrir_fecharModal()" style="background: #6c757d; color: #fff; border: none; border-radius: 6px; padding: 10px 18px; margin-top: 0; font-size: 14px; font-weight: bold; cursor: pointer; width: auto;">
+		         Cancelar
+		       </button>
+		       <button type="button" id="reabrir_btnConfirmar" onclick="reabrir_executarReabertura()" style="background: #8A05BE; color: #fff; border: none; border-radius: 6px; padding: 10px 18px; margin-top: 0; font-size: 14px; font-weight: bold; cursor: pointer; width: auto;">
+		         🔄 Reabrir Romaneio
+		       </button>
+		     </div>
+		
+		   </div>
+		 </div>
+
+
+		<!-- ========================================================================= -->
 		<!-- 🔐 MODAL PRIVADO DE CONFIRMAÇÃO DE SENHA PARA OPERAÇÃO CRÍTICA -->
 		<!-- ========================================================================= -->
 		<div id="adm_modalSenhaCritica" class="modal-overlay hidden" style="display:none; z-index: 10000;">

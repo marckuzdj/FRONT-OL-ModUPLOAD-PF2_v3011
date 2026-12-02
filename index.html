@@ -4382,8 +4382,14 @@ function pararPollingProgressoServidor() {
  <!-- ========================================================================= -->
  <div id="adm_modalPainel" class="modal-overlay hidden" style="display:none;">
 	 <div class="modal-content modal-content-admin" style="max-height: 90vh; overflow-y: auto;">
- 		<h3 style="color: #8A05BE; margin-top: 0; font-size: 18px; border-bottom: 2px solid #8A05BE; padding-bottom: 8px; font-weight: bold;">Alteração de Romaneio (Admin)</h3>
- 
+		 <!-- Cabeçalho com Título à Esquerda e Botão Reabrir à Direita -->
+		 <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 2px solid #8A05BE; padding-bottom: 8px; margin-bottom: 5px;">
+		   <h3 style="color: #8A05BE; margin: 0; font-size: 18px; font-weight: bold;">Alteração de Romaneio (Admin)</h3>
+		   <button type="button" id="adm_btnReabrir" onclick="adm_iniciarFluxoReabrirRomaneio()" style="background: #f59e0b; color: #fff; border: none; border-radius: 6px; padding: 6px 12px; margin: 0; font-size: 13px; font-weight: bold; cursor: pointer; width: auto; white-space: nowrap;">
+		     🔄 Reabrir
+		   </button>
+		 </div>
+
  <!-- Input do Número do Romaneio -->
         <!-- Substituição: Entrada de texto trocada por Combobox Inteligente -->
         <div class="input-group" style="margin-top: 15px;">

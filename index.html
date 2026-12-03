@@ -488,7 +488,7 @@
 
             <!-- LINK SAIR NO TOPO ESQUERDO -->
             <div style="text-align: right; margin-bottom: 10px; padding-left: 5px;">
-                <a href="javascript:void(0);" onclick="adm_efetuarLogout();" style="color: #d32f2f; font-weight: bold; text-decoration: none; font-size: 14px; display: inline-flex; align-items: center; gap: 4px;">
+                <a id="lnkSairOL" href="javascript:void(0);" onclick="adm_efetuarLogout();" style="color: #d32f2f; font-weight: bold; text-decoration: none; font-size: 14px; display: inline-flex; align-items: center; gap: 4px;">
                     🚪 Sair
                 </a>
             </div>
@@ -873,7 +873,7 @@ function processarEnvio() {
     console.log("🚀 [FRONT-OL] Botão Enviar Base clicado. Iniciando rotina...");
     dispararLogOL("UPLOAD_CSV_START", "🚀 [FRONT-OL] Botão Enviar Base clicado. Iniciando rotina...");
 
-    const linksMenuOl = ["lnkTokensConf", "lnkTokenDev", "lnkAlterarRom"];
+    const linksMenuOl = ["lnkTokensConf", "lnkTokenDev", "lnkAlterarRom", "lnkConcluidosOL", "lnkDispatchReportOL", "lnkSairOL"];
     const fileInput = document.getElementById('arquivoCSV');
     const arquivoNome = fileInput.files.length > 0 ? fileInput.files[0].name : "Nenhum";
 
@@ -1038,7 +1038,7 @@ function executarCargaDefinitiva(conteudo, liberacao) {
     // [O restante da sua função executarCargaDefinitiva segue 100% igual abaixo...]
 
 	    // --- TRAVA COMPLETA DOS LINKS DO MENU EM CASCATA ---
-	    const linksMenuOl = ["lnkTokensConf", "lnkTokenDev", "lnkAlterarRom"];
+	    const linksMenuOl = ["lnkTokensConf", "lnkTokenDev", "lnkAlterarRom", "lnkConcluidosOL", "lnkDispatchReportOL", "lnkSairOL"];
 	    linksMenuOl.forEach(function(id) {
 	        const elemento = document.getElementById(id);
 	        if (elemento) {
@@ -3352,7 +3352,7 @@ function renderizarModalInconsistencias(erros, totalValidos) {
 			    const btn = document.getElementById('btnEnviarBase');
 			    if (btn) btn.disabled = false;
 			    
-			    const linksMenuOl = ["lnkTokensConf", "lnkTokenDev", "lnkAlterarRom"];
+			    const linksMenuOl = ["lnkTokensConf", "lnkTokenDev", "lnkAlterarRom", "lnkConcluidosOL", "lnkDispatchReportOL", "lnkSairOL"];
 			    linksMenuOl.forEach(id => { const el = document.getElementById(id); if (el) { el.style.pointerEvents = "auto"; el.style.opacity = "1"; } });
 			    
 			    exibirAviso('statusEnvio', 'Operação cancelada. Nenhuma informação foi enviada.', 'error');
@@ -4345,6 +4345,7 @@ function atualizarProgressoBotaoEnvio(percentual, finalizar = false, legendaCust
   btn.style.pointerEvents = 'none';
   btn.style.opacity = '0.75';
   btn.style.cursor = 'not-allowed';
+  _alternarBloqueioLinksUpload(true);
   btn.innerHTML = `<div class="spinner"></div> ${legenda} ${pct}%`;
 
   if (finalizar) {
@@ -4354,6 +4355,7 @@ function atualizarProgressoBotaoEnvio(percentual, finalizar = false, legendaCust
       btn.style.pointerEvents = 'auto';
       btn.style.opacity = '1';
       btn.style.cursor = 'pointer';
+	  _alternarBloqueioLinksUpload(false);	
       btn.innerHTML = btn.dataset.htmlOriginal;
       _totalRomaneiosUpload = 0;
     }, 900);
@@ -4369,6 +4371,7 @@ function resetarBotaoEnvioImediato() {
     btn.style.pointerEvents = 'auto';
     btn.style.opacity = '1';
     btn.style.cursor = 'pointer';
+	_alternarBloqueioLinksUpload(false);
     btn.innerHTML = btn.dataset.htmlOriginal || 'Enviar Base';
   }
   _totalRomaneiosUpload = 0;
@@ -4425,6 +4428,26 @@ function pararPollingProgressoServidor() {
     clearInterval(_timerPollingUpload);
     _timerPollingUpload = null;
   }
+}
+
+function _alternarBloqueioLinksUpload(bloquear) {
+  const idsLinks = [
+    "lnkTokensConf",
+    "lnkTokenDev",
+    "lnkAlterarRom",
+    "lnkConcluidosOL",
+    "lnkDispatchReportOL",
+    "lnkSairOL"
+  ];
+
+  idsLinks.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.style.pointerEvents = bloquear ? "none" : "auto";
+      el.style.opacity = bloquear ? "0.45" : "1";
+      el.style.cursor = bloquear ? "not-allowed" : "pointer";
+    }
+  });
 }
 
 		

@@ -2515,55 +2515,62 @@ async function efetuarCadastro() {
 		  );
 		  if (!confirmar) return;
 		
-		  const btnConfirmar = document.getElementById('reabrir_btnConfirmar');
-		  const htmlOriginalBtn = btnConfirmar ? btnConfirmar.innerHTML : '🔄 Reabrir Romaneio';
-		
-		  if (btnConfirmar) {
-		    btnConfirmar.disabled = true;
-		    btnConfirmar.style.opacity = '0.75';
-		    btnConfirmar.innerHTML = '<div class="spinner"></div> Reabrindo Romaneio...';
-		  }
-		
-		  fetch(WEB_APP_URL, {
-		    method: 'POST',
-		    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-		    body: JSON.stringify({
-		      action: 'executarReaberturaRomaneio',
-		      romaneio: romaneioSelecionado,
-		      usuario: usuarioLogado,
-		      operador: operadorLogado,
-			  justificativa: validacaoJust.textoLimpo
-		    })
-		  })
-		  .then(r => r.json())
-		  .then(res => {
-		    if (btnConfirmar) {
-		      btnConfirmar.disabled = false;
-		      btnConfirmar.style.opacity = '1';
-		      btnConfirmar.innerHTML = htmlOriginalBtn;
-		    }
-		
-		    if (res && res.status === 'OK') {
-		      if (typeof dispararLogOL === 'function') {
-		        dispararLogOL('REABERTURA_ROMANEIO', `Romaneio ${romaneioSelecionado} reaberto por ${usuarioLogado}.`);
-		      }
-		      alert(res.mensagem || `Romaneio ${romaneioSelecionado} reaberto com sucesso!`);
-		      reabrir_fecharModal();
-		      if (typeof adm_fecharModalPainel === 'function') adm_fecharModalPainel();
-		    } else {
-		      alert("Erro ao reabrir romaneio: " + (res?.mensagem || "Falha desconhecida no servidor."));
-		    }
-		  })
-		  .catch(err => {
-		    console.error("Erro na reabertura:", err);
-		    if (btnConfirmar) {
-		      btnConfirmar.disabled = false;
-		      btnConfirmar.style.opacity = '1';
-		      btnConfirmar.innerHTML = htmlOriginalBtn;
-		    }
-		    alert("Erro de comunicação com o servidor ao tentar reabrir o romaneio.");
-		  });
-		}
+  const btnConfirmar = document.getElementById('reabrir_btnConfirmar');
+  const inputJustificativaEl = document.getElementById('reabrir_input_justificativa');
+  const inputBuscaEl = document.getElementById('reabrir_input_busca');
+  const htmlOriginalBtn = btnConfirmar ? btnConfirmar.innerHTML : '🔄 Reabrir Romaneio';
+
+  const alternarBloqueioCamposReabrir = (bloquear) => {
+    if (btnConfirmar) {
+      btnConfirmar.disabled = bloquear;
+      btnConfirmar.style.pointerEvents = bloquear ? 'none' : 'auto';
+      btnConfirmar.style.opacity = bloquear ? '0.75' : '1';
+      btnConfirmar.innerHTML = bloquear ? '<div class="spinner"></div> Reabrindo Romaneio...' : htmlOriginalBtn;
+    }
+    if (inputJustificativaEl) {
+      inputJustificativaEl.disabled = bloquear;
+      inputJustificativaEl.readOnly = bloquear;
+      inputJustificativaEl.style.backgroundColor = bloquear ? '#f3f3f3' : '#fff';
+    }
+    if (select) select.disabled = bloquear;
+    if (inputBuscaEl) inputBuscaEl.disabled = bloquear;
+  };
+
+  alternarBloqueioCamposReabrir(true);
+
+  fetch(WEB_APP_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({
+      action: 'executarReaberturaRomaneio',
+      romaneio: romaneioSelecionado,
+      usuario: usuarioLogado,
+      operador: operadorLogado,
+      justificativa: validacaoJust.textoLimpo
+    })
+  })
+  .then(r => r.json())
+  .then(res => {
+    alternarBloqueioCamposReabrir(false);
+
+    if (res && res.status === 'OK') {
+      if (typeof dispararLogOL === 'function') {
+        dispararLogOL('REABERTURA_ROMANEIO', `Romaneio ${romaneioSelecionado} reaberto por ${usuarioLogado}.`);
+      }
+      alert(res.mensagem || `Romaneio ${romaneioSelecionado} reaberto com sucesso!`);
+      reabrir_fecharModal();
+      if (typeof adm_fecharModalPainel === 'function') adm_fecharModalPainel();
+    } else {
+      alert("Erro ao reabrir romaneio: " + (res?.mensagem || "Falha desconhecida no servidor."));
+    }
+  })
+  .catch(err => {
+    console.error("Erro na reabertura:", err);
+    alternarBloqueioCamposReabrir(false);
+    alert("Erro de comunicação com o servidor ao tentar reabrir o romaneio.");
+  });
+}
+
 
 
 		
